@@ -5,9 +5,19 @@ use axum::{
     routing::get,
     Router,
 };
+use clap::Parser;
 use serde::Deserialize;
 use std::net::SocketAddr;
 use tracing::info;
+
+/// GitHub 文件下载代理服务器
+#[derive(Parser, Debug)]
+#[command(author, version, about, long_about = None)]
+struct Args {
+    /// 监听端口
+    #[arg(short, long, default_value_t = 3000)]
+    port: u16,
+}
 
 #[derive(Deserialize)]
 struct ProxyQuery {
@@ -19,13 +29,16 @@ async fn main() {
     // 初始化日志
     tracing_subscriber::fmt::init();
 
+    // 解析命令行参数
+    let args = Args::parse();
+
     // 构建路由
     let app = Router::new()
         .route("/github", get(proxy_with_query))
         .route("/*path", get(proxy_with_path));
 
     // 设置监听地址
-    let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
+    let addr = SocketAddr::from(([0, 0, 0, 0], args.port));
     info!("GitHub 代理服务器启动在 http://{}", addr);
 
     // 启动服务器
